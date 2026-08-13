@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowDownRight, ArrowUpRight, Menu, X } from 'lucide-react'
+import { FaBehance, FaFacebookF, FaInstagram } from 'react-icons/fa6'
 import { useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { projects, services, process, profile, type Project } from '@/lib/data'
@@ -53,4 +54,13 @@ export function ContactCta() { return <section className="contact-cta page-grid"
 
 export function Footer() { return <footer className="footer page-grid"><div><Link href="/" className="wordmark">DIPEESH<span>007.</span></Link><p>{profile.location}</p></div><div className="footer-links"><Link href="mailto:hello@dipeesh007.studio">Email ↗</Link><Link href="https://www.instagram.com" target="_blank">Instagram ↗</Link><Link href="https://www.linkedin.com" target="_blank">LinkedIn ↗</Link></div><small>© {new Date().getFullYear()} Dipeesh007. All rights reserved.</small></footer> }
 
-export function PortfolioShell({ children }: { children: React.ReactNode }) { return <><SiteNav /><BackButton />{children}<Footer /></> }
+export function SocialRail() {
+  const socials = [
+    { label: 'Behance', href: 'https://www.behance.net', icon: FaBehance },
+    { label: 'Facebook', href: 'https://www.facebook.com', icon: FaFacebookF },
+    { label: 'Instagram', href: 'https://www.instagram.com', icon: FaInstagram },
+  ]
+  return <aside className="social-rail" aria-label="Social links">{socials.map(({ label, href, icon: Icon }) => <Link key={label} href={href} target="_blank" rel="noreferrer" aria-label={label} className="social-link"><Icon size={15} aria-hidden="true" /><span>{label}</span></Link>)}</aside>
+}
+
+export function PortfolioShell({ children }: { children: React.ReactNode }) { return <><SiteNav /><BackButton /><SocialRail />{children}<Footer /></> }
