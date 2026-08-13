@@ -1,9 +1,9 @@
 'use client'
-import {createDesign} from '@/app/actions/designs'
+
+import { createDesign } from '@/app/actions/designs'
 import { FormEvent, useState } from 'react'
 import Link from 'next/link'
 import { authClient } from '@/lib/auth-client'
-
 
 type Design = {
   id: string
@@ -30,17 +30,21 @@ export function AdminDashboard({
   ) {
     event.preventDefault()
 
+    // IMPORTANT:
+    // Save the form reference before await.
+    const formElement = event.currentTarget
+
     setLoading(true)
     setStatus('Publishing...')
 
-    const form = new FormData(event.currentTarget)
+    const form = new FormData(formElement)
 
     const item = {
-      title: String(form.get('title') || ''),
-      category: String(form.get('category') || ''),
-      year: String(form.get('year') || ''),
-      description: String(form.get('description') || ''),
-      imageUrl: String(form.get('imageUrl') || ''),
+      title: String(form.get('title') || '').trim(),
+      category: String(form.get('category') || '').trim(),
+      year: String(form.get('year') || '').trim(),
+      description: String(form.get('description') || '').trim(),
+      imageUrl: String(form.get('imageUrl') || '').trim(),
     }
 
     try {
@@ -48,6 +52,7 @@ export function AdminDashboard({
 
       console.log('CREATE DESIGN RESULT:', result)
 
+      // Database/action failed
       if (!result.success) {
         setStatus(
           result.error || 'Failed to publish design.'
@@ -55,6 +60,7 @@ export function AdminDashboard({
         return
       }
 
+      // Database/action succeeded
       if (result.design) {
         setSaved((previous) => [
           result.design as Design,
@@ -64,15 +70,21 @@ export function AdminDashboard({
 
       setStatus('Design published successfully.')
 
-      event.currentTarget.reset()
+      // Reset the form safely
+      formElement.reset()
+
     } catch (error) {
-      console.error('PUBLISH DESIGN ERROR:', error)
+      console.error(
+        'PUBLISH DESIGN ERROR:',
+        error
+      )
 
       setStatus(
         error instanceof Error
           ? error.message
           : 'Something went wrong while publishing.'
       )
+
     } finally {
       setLoading(false)
     }
@@ -85,13 +97,22 @@ export function AdminDashboard({
 
   return (
     <main className="admin-page">
+
+      {/* HEADER */}
       <header className="admin-header">
-        <Link href="/" className="wordmark">
+
+        <Link
+          href="/"
+          className="wordmark"
+        >
           Dipeesh007<span>.</span>
         </Link>
 
         <div className="admin-actions">
-          <span>Hi, {userName}</span>
+
+          <span>
+            Hi, {userName}
+          </span>
 
           <button
             type="button"
@@ -100,12 +121,18 @@ export function AdminDashboard({
           >
             Sign out
           </button>
+
         </div>
+
       </header>
 
+
+      {/* CONTENT */}
       <div className="admin-shell">
 
+        {/* INTRO */}
         <div className="admin-intro reveal-up">
+
           <Link
             href="/"
             className="back-link"
@@ -123,47 +150,62 @@ export function AdminDashboard({
 
           <p className="lede">
             Publish a new project directly to your
-            Neon database and make it available
-            on the public portfolio.
+            PostgreSQL database and make it
+            available on the public portfolio.
           </p>
+
         </div>
 
+
+        {/* FORM */}
         <form
           className="design-form reveal-up"
           onSubmit={onSubmit}
         >
+
+          {/* TITLE */}
           <label>
             Project title
 
             <input
               name="title"
+              type="text"
               placeholder="The project name"
               required
             />
           </label>
 
+
+          {/* CATEGORY + YEAR */}
           <div className="form-grid">
+
             <label>
               Category
 
               <input
                 name="category"
+                type="text"
                 placeholder="Identity / Digital"
                 required
               />
             </label>
+
 
             <label>
               Year
 
               <input
                 name="year"
+                type="text"
                 placeholder="2026"
                 required
               />
             </label>
+
           </div>
 
+
+          {/* IMAGE URL */}
           <label>
             Image URL
 
@@ -175,6 +217,8 @@ export function AdminDashboard({
             />
           </label>
 
+
+          {/* DESCRIPTION */}
           <label>
             Short description
 
@@ -186,6 +230,8 @@ export function AdminDashboard({
             />
           </label>
 
+
+          {/* STATUS */}
           {status && (
             <p
               className="form-success"
@@ -195,6 +241,8 @@ export function AdminDashboard({
             </p>
           )}
 
+
+          {/* SUBMIT */}
           <button
             type="submit"
             className="button button-dark"
@@ -204,54 +252,81 @@ export function AdminDashboard({
               ? 'Publishing...'
               : 'Publish design'}
           </button>
+
         </form>
 
+
+        {/* CURRENT SESSION PREVIEW */}
         {saved.length > 0 && (
           <section className="admin-preview">
+
             <p className="eyebrow">
               Published this session
             </p>
 
             <div className="admin-design-list">
+
               {saved.map((item) => (
                 <article
                   key={item.id}
                   className="admin-design-item"
                 >
+
                   <img
                     src={item.imageUrl}
                     alt={item.title}
+                    onError={(event) => {
+                      event.currentTarget.style.display =
+                        'none'
+                    }}
                   />
 
                   <div>
-                    <h3>{item.title}</h3>
+
+                    <h3>
+                      {item.title}
+                    </h3>
 
                     <p>
                       {item.category}
                       {' · '}
                       {item.year}
                     </p>
+
+                    <p>
+                      {item.description}
+                    </p>
+
                   </div>
+
                 </article>
               ))}
+
             </div>
+
           </section>
         )}
 
+
+        {/* NOTE */}
         <section className="admin-note">
+
           <p className="eyebrow">
             Archive note
           </p>
 
           <p>
             Published projects are stored in your
-            PostgreSQL database through Drizzle and
-            Neon. The public portfolio reads directly
-            from the database.
+            PostgreSQL database through Drizzle
+            and Neon. The public portfolio must
+            read the projects directly from the
+            database.
           </p>
+
         </section>
 
       </div>
+
     </main>
   )
 }
