@@ -56,7 +56,8 @@ export function ProcessPreview() { return <section className="section process-se
 
 export function ContactCta() { return <section className="contact-cta page-grid"><div className="section-label"><span>05</span><span>Have a project?</span></div><h2>Let&apos;s make something<br /><em>worth remembering.</em></h2><Link href="/contact" className="round-link">Start a conversation <ArrowUpRight size={20} /></Link></section> }
 
-export function Footer() { return <footer className="footer page-grid"><div><Link href="/" className="wordmark">DIPEESH<span>007.</span></Link><p>{profile.location}</p></div><div className="footer-links"><Link href="mailto:hello@dipeesh007.studio">Email ↗</Link><Link href="https://www.instagram.com" target="_blank">Instagram ↗</Link><Link href="https://www.linkedin.com" target="_blank">LinkedIn ↗</Link></div><small>© {new Date().getFullYear()} Dipeesh007. All rights reserved.</small></footer> }
+export function Footer() { return <footer className="footer page-grid"><div><Link href="/" className="wordmark">DIPEESH<span>007.</span></Link><p>{profile.location}</p></div><div className="footer-links"><Link href="mailto:hello@dipeesh007.studio">Email ↗</Link><Link href="https://www.instagram.com" target="_blank">Instagram ↗</Link>
+<Link href="https://www.behance/dipeesh007" target="_blank">Behance ↗</Link></div><small>© {new Date().getFullYear()} Dipeesh007. All rights reserved.</small></footer> }
 
 export function SocialRail() {
   const socials = [
