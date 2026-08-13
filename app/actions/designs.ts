@@ -3,7 +3,7 @@
 import { headers } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { randomUUID } from 'crypto'
-import { desc, eq } from 'drizzle-orm'
+import { and, desc, eq } from 'drizzle-orm'
 
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
@@ -15,6 +15,14 @@ type DesignInput = {
   year: string
   description: string
   imageUrl: string
+}
+
+function slugify(title: string) {
+  return title
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '')
 }
 
 export async function createDesign(data: DesignInput) {
@@ -45,6 +53,10 @@ export async function createDesign(data: DesignInput) {
       }
     }
 
+    // Generate a unique slug from the title
+    const baseSlug = slugify(data.title.trim())
+    const slug = `${baseSlug}-${randomUUID().slice(0, 6)}`
+
     // Insert into PostgreSQL
     const [newDesign] = await db
       .insert(design)
@@ -52,6 +64,7 @@ export async function createDesign(data: DesignInput) {
         id: randomUUID(),
         userId: session.user.id,
         title: data.title.trim(),
+        slug,
         category: data.category.trim(),
         year: data.year.trim(),
         description: data.description.trim(),
@@ -113,9 +126,18 @@ export async function deleteDesign(id: string) {
       }
     }
 
-    await db
+    // Only delete if this design belongs to the logged-in user
+    const deleted = await db
       .delete(design)
-      .where(eq(design.id, id))
+      .where(and(eq(design.id, id), eq(design.userId, session.user.id)))
+      .returning({ id: design.id })
+
+    if (deleted.length === 0) {
+      return {
+        success: false as const,
+        error: 'Design not found or you do not have permission to delete it.',
+      }
+    }
 
     revalidatePath('/')
 
