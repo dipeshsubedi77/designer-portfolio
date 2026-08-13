@@ -28,23 +28,27 @@ export function BackButton() {
 
 export function SectionLabel({ children, number }: { children: React.ReactNode; number?: string }) { return <div className="section-label"><span>{number ?? '—'}</span><span>{children}</span></div> }
 
-export function ProjectCard({ project, index = 0 }: { project: Project; index?: number }) { return <Link href={`/projects/${project.slug}`} className={`project-card project-${index + 1}`}>
-  <div className="project-image"><Image src={project.image} alt={`${project.title} project artwork`} fill sizes="(max-width: 768px) 100vw, 50vw" /><span className="project-index">0{index + 1}</span><span className="project-arrow"><ArrowUpRight size={20} /></span></div>
-  <div className="project-meta"><div><h3>{project.title}</h3><p>{project.category}</p></div><span>{project.year}</span></div>
-</Link> }
+export function ProjectCard({ project, index = 0 }: { project: Project; index?: number }) {
+  return <Link href={`/projects/${project.slug}`} className={`project-card project-${index + 1}`}>
+    <div className="project-image"><Image src={project.image} alt={`${project.title} project artwork`} fill sizes="(max-width: 768px) 100vw, 50vw" /><span className="project-index">0{index + 1}</span><span className="project-arrow"><ArrowUpRight size={20} /></span></div>
+    <div className="project-meta"><div><h3>{project.title}</h3><p>{project.category}</p></div><span>{project.year}</span></div>
+  </Link>
+}
 
-export function Hero() { return <section className="hero page-grid">
-  <div className="hero-kicker">Independent visual designer<br />for brands with a point of view.</div>
-  <div className="hero-title"><h1>I DESIGN<br /><em>visual</em><br />experiences<span>.</span></h1></div>
-  <div className="hero-image"><Image src="/hero-portrait.png" alt="Portrait of Dipeesh007, visual designer" fill priority sizes="(max-width: 768px) 80vw, 42vw" /></div>
-  <div className="hero-side"><span>That people<br /><em>remember.</em></span><div className="hero-rule" /><span className="hero-services">Brand / Digital / Motion</span><div className="hero-socials" aria-label="Social links">
-    <Link href="https://www.behance.net/dipeesh007" target="_blank" rel="noreferrer" className="hero-social" aria-label="Behance — @dipeesh007"><FaBehance size={15} aria-hidden="true" /><span>Behance · @dipeesh007</span></Link>
-    <Link href="https://www.facebook.com/dipeesh007" target="_blank" rel="noreferrer" className="hero-social" aria-label="Facebook — @dipeesh007"><FaFacebookF size={15} aria-hidden="true" /><span>Facebook · @dipeesh007</span></Link>
-    <Link href="https://www.instagram.com/dipeesh007" target="_blank" rel="noreferrer" className="hero-social" aria-label="Instagram — @dipeesh007"><FaInstagram size={15} aria-hidden="true" /><span>Instagram · @dipeesh007</span></Link>
-  </div></div>
-  <Link href="/projects" className="hero-cta">View my work <ArrowDownRight size={18} /></Link>
-  <div className="scroll-note">Scroll to explore <ArrowDownRight size={14} /></div>
-</section> }
+export function Hero() {
+  return <section className="hero page-grid">
+    <div className="hero-kicker">Independent visual designer<br />for brands with a point of view.</div>
+    <div className="hero-title"><h1>I DESIGN<br /><em>visual</em><br />experiences<span>.</span></h1></div>
+    <div className="hero-image"><Image src="/hero-portrait.png" alt="Portrait of Dipeesh007, visual designer" fill priority sizes="(max-width: 768px) 80vw, 42vw" /></div>
+    <div className="hero-side"><span>That people<br /><em>remember.</em></span><div className="hero-rule" /><span className="hero-services">Brand / Digital / Motion</span><div className="hero-socials" aria-label="Social links">
+      <Link href="https://www.behance.net/dipeesh007" target="_blank" rel="noreferrer" className="hero-social" aria-label="Behance — @dipeesh007"><FaBehance size={15} aria-hidden="true" /><span>Behance · @dipeesh007</span></Link>
+      <Link href="https://www.facebook.com/dipeesh007" target="_blank" rel="noreferrer" className="hero-social" aria-label="Facebook — @dipeesh007"><FaFacebookF size={15} aria-hidden="true" /><span>Facebook · @dipeesh007</span></Link>
+      <Link href="https://www.instagram.com/dipeesh007" target="_blank" rel="noreferrer" className="hero-social" aria-label="Instagram — @dipeesh007"><FaInstagram size={15} aria-hidden="true" /><span>Instagram · @dipeesh007</span></Link>
+    </div></div>
+    <Link href="/projects" className="hero-cta">View my work <ArrowDownRight size={18} /></Link>
+    <div className="scroll-note">Scroll to explore <ArrowDownRight size={14} /></div>
+  </section>
+}
 
 export function AboutPreview() { return <section className="section page-grid about-preview" id="about"><SectionLabel number="01">About me</SectionLabel><div className="about-statement"><h2>Design is not<br />just what it looks like.<br /><em>It&apos;s how it works.</em></h2></div><div className="about-copy"><p>I&apos;m a multidisciplinary designer focused on branding, digital experiences and visual storytelling.</p><p>I believe in design that connects, communicates and creates impact.</p><Link href="/about" className="text-link">More about me <ArrowUpRight size={14} /></Link></div><div className="capability-list">{['Identity', 'Digital', 'Direction'].map((item, i) => <div key={item} className="capability"><span>0{i + 1}</span><strong>{item}</strong><ArrowUpRight size={16} /></div>)}</div></section> }
 
@@ -56,12 +60,14 @@ export function ProcessPreview() { return <section className="section process-se
 
 export function ContactCta() { return <section className="contact-cta page-grid"><div className="section-label"><span>05</span><span>Have a project?</span></div><h2>Let&apos;s make something<br /><em>worth remembering.</em></h2><Link href="/contact" className="round-link">Start a conversation <ArrowUpRight size={20} /></Link></section> }
 
-export function Footer() { return <footer className="footer page-grid"><div><Link href="/" className="wordmark">DIPEESH<span>007.</span></Link><p>{profile.location}</p></div><div className="footer-links"><Link href="mailto:hello@dipeesh007.studio">Email ↗</Link><Link href="https://www.instagram.com" target="_blank">Instagram ↗</Link>
-<Link href="https://www.behance/dipeesh007" target="_blank">Behance ↗</Link></div><small>© {new Date().getFullYear()} Dipeesh007. All rights reserved.</small></footer> }
+export function Footer() {
+  return <footer className="footer page-grid"><div><Link href="/" className="wordmark">DIPEESH<span>007.</span></Link><p>{profile.location}</p></div><div className="footer-links"><Link href="mailto:hello@dipeesh007.studio">Email ↗</Link><Link href="https://www.instagram.com" target="_blank">Instagram ↗</Link>
+    <Link href="https://www.behance/dipeesh007" target="_blank">Behance ↗</Link></div><small>© {new Date().getFullYear()} Dipeesh007. All rights reserved.</small></footer>
+}
 
 export function SocialRail() {
   const socials = [
-    { label: 'Behance', href: 'https://www.behance.net', icon: FaBehance },
+    { label: 'Behance', href: 'https://www.behance.net/dipeesh007', icon: FaBehance },
     { label: 'Facebook', href: 'https://www.facebook.com', icon: FaFacebookF },
     { label: 'Instagram', href: 'https://www.instagram.com', icon: FaInstagram },
   ]
