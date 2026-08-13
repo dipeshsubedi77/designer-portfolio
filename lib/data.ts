@@ -26,8 +26,8 @@ export const process = [
 export const profile = {
   name: 'Dipeesh007.',
   role: 'Independent visual designer',
-  location: 'Based in London / Working globally',
-  email: 'hello@dipeesh007.studio',
+  location: 'Based in Pokhara / Working globally',
+  email: 'dipeshfitness74@gmail.com',
 }
 
 export function getProject(slug: string) {
