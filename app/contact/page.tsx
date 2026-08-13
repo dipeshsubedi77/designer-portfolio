@@ -1,0 +1,5 @@
+'use client'
+import { useState } from 'react'
+import { PortfolioShell, SectionLabel } from '@/components/portfolio'
+
+export default function ContactPage() { const [sent, setSent] = useState(false); return <PortfolioShell><main className="inner-page page-grid"><div className="inner-page-title"><SectionLabel number="01">Contact</SectionLabel><h1>Let&apos;s talk<br /><em>soon.</em></h1></div><p className="inner-page-intro">Have a project in mind, or just want to say hello? The best conversations start with a note.</p><div className="inner-page-content">{sent ? <p className="success-message">Thanks for reaching out. I&apos;ll be in touch shortly.</p> : <form className="contact-form" onSubmit={(event) => { event.preventDefault(); setSent(true) }}><label>Name<input required name="name" /></label><label>Email<input required type="email" name="email" /></label><label>Tell me a little about it<textarea required name="message" rows={5} /></label><button className="submit-button" type="submit">Send enquiry →</button></form>}</div></main></PortfolioShell> }

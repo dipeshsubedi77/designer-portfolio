@@ -1,10 +1,14 @@
 import { Analytics } from '@vercel/analytics/next'
+import { DM_Serif_Display, Geist } from 'next/font/google'
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
 
+const geist = Geist({ subsets: ['latin'], variable: '--font-geist' })
+const dmSerif = DM_Serif_Display({ subsets: ['latin'], weight: '400', variable: '--font-dm-serif' })
+
 export const metadata: Metadata = {
-  title: 'v0 App',
-  description: 'Created with v0',
+  title: 'Dipeesh007. — Visual Designer',
+  description: 'Independent visual designer creating identities, digital experiences and visual worlds.',
   generator: 'v0.app',
   icons: {
     icon: [
@@ -39,7 +43,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${geist.variable} ${dmSerif.variable}`}>
       <body className="antialiased">
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}
