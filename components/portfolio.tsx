@@ -68,7 +68,7 @@ export function Footer() {
 export function SocialRail() {
   const socials = [
     { label: 'Behance', href: 'https://www.behance.net/dipeesh007', icon: FaBehance },
-    { label: 'Facebook', href: 'https://www.facebook.com', icon: FaFacebookF },
+    { label: 'Facebook', href: 'https://www.facebook.com/dipeesh077', icon: FaFacebookF },
     { label: 'Instagram', href: 'https://www.instagram.com', icon: FaInstagram },
   ]
   return <aside className="social-rail" aria-label="Social links">{socials.map(({ label, href, icon: Icon }) => <Link key={label} href={href} target="_blank" rel="noreferrer" aria-label={label} className="social-link"><Icon size={15} aria-hidden="true" /><span>{label}</span></Link>)}</aside>
