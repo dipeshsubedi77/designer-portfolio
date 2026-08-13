@@ -3,11 +3,9 @@
 import { headers } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { randomUUID } from 'crypto'
-import { and, desc, eq } from 'drizzle-orm'
 
 import { auth } from '@/lib/auth'
-import { db } from '@/lib/db'
-import { design } from '@/lib/db/schema'
+import { getDb, designCollection, type Design, type DesignDocument } from '@/lib/db'
 
 type DesignInput = {
   title: string
@@ -25,21 +23,47 @@ function slugify(title: string) {
     .replace(/(^-|-$)/g, '')
 }
 
+function normalizeImageUrl(url: string) {
+  const trimmed = url.trim()
+  if (!trimmed) return trimmed
+  if (/^https?:\/\//i.test(trimmed)) return trimmed
+  if (trimmed.startsWith('//')) return `https:${trimmed}`
+  return `https://${trimmed}`
+}
+
+function toDesign(doc: DesignDocument): Design {
+  return {
+    id: doc._id,
+    userId: doc.userId,
+    title: doc.title,
+    slug: doc.slug,
+    category: doc.category,
+    year: doc.year,
+    description: doc.description,
+    imageUrl: doc.imageUrl,
+    createdAt: doc.createdAt,
+    updatedAt: doc.updatedAt,
+  }
+}
+
+async function verifyAdmin() {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  })
+  
+  const adminEmail = process.env.ADMIN_EMAIL
+  
+  if (!session?.user || !adminEmail || session.user.email.toLowerCase() !== adminEmail.toLowerCase()) {
+    throw new Error('Unauthorized. Admin access required.')
+  }
+  
+  return session
+}
+
 export async function createDesign(data: DesignInput) {
   try {
-    // Check logged-in user
-    const session = await auth.api.getSession({
-      headers: await headers(),
-    })
+    const session = await verifyAdmin()
 
-    if (!session?.user) {
-      return {
-        success: false as const,
-        error: 'You must be logged in.',
-      }
-    }
-
-    // Validate form
     if (
       !data.title.trim() ||
       !data.category.trim() ||
@@ -53,51 +77,109 @@ export async function createDesign(data: DesignInput) {
       }
     }
 
-    // Generate a unique slug from the title
     const baseSlug = slugify(data.title.trim())
     const slug = `${baseSlug}-${randomUUID().slice(0, 6)}`
 
-    // Insert into PostgreSQL
-    const [newDesign] = await db
-      .insert(design)
-      .values({
-        id: randomUUID(),
-        userId: session.user.id,
-        title: data.title.trim(),
-        slug,
-        category: data.category.trim(),
-        year: data.year.trim(),
-        description: data.description.trim(),
-        imageUrl: data.imageUrl.trim(),
-      })
-      .returning()
+    const id = randomUUID()
+    const createdAt = new Date()
 
-    // Refresh portfolio
+    const doc: DesignDocument = {
+      _id: id,
+      userId: session.user.id,
+      title: data.title.trim(),
+      slug,
+      category: data.category.trim(),
+      year: data.year.trim(),
+      description: data.description.trim(),
+      imageUrl: normalizeImageUrl(data.imageUrl),
+      createdAt,
+      updatedAt: createdAt,
+    }
+
+    const db = await getDb()
+    await db.collection<DesignDocument>(designCollection).insertOne(doc)
     revalidatePath('/')
+    revalidatePath('/projects')
 
     return {
       success: true as const,
-      design: newDesign,
+      design: toDesign(doc),
     }
   } catch (error) {
     console.error('CREATE DESIGN ERROR:', error)
-
     return {
       success: false as const,
-      error:
-        error instanceof Error
-          ? error.message
-          : 'Failed to publish design.',
+      error: error instanceof Error ? error.message : 'Failed to publish design.',
+    }
+  }
+}
+
+export async function updateDesign(id: string, data: DesignInput) {
+  try {
+    await verifyAdmin()
+
+    if (
+      !data.title.trim() ||
+      !data.category.trim() ||
+      !data.year.trim() ||
+      !data.description.trim() ||
+      !data.imageUrl.trim()
+    ) {
+      return {
+        success: false as const,
+        error: 'All fields are required.',
+      }
+    }
+
+    const updateDoc = {
+      $set: {
+        title: data.title.trim(),
+        category: data.category.trim(),
+        year: data.year.trim(),
+        description: data.description.trim(),
+        imageUrl: normalizeImageUrl(data.imageUrl),
+        updatedAt: new Date(),
+      }
+    }
+
+    const db = await getDb()
+    const result = await db.collection<DesignDocument>(designCollection).updateOne(
+      { _id: id },
+      updateDoc
+    )
+
+    if (result.matchedCount === 0) {
+      return {
+        success: false as const,
+        error: 'Design not found.',
+      }
+    }
+
+    revalidatePath('/')
+    revalidatePath('/projects')
+
+    return {
+      success: true as const,
+    }
+  } catch (error) {
+    console.error('UPDATE DESIGN ERROR:', error)
+    return {
+      success: false as const,
+      error: error instanceof Error ? error.message : 'Failed to update design.',
     }
   }
 }
 
 export async function getDesigns() {
   try {
-    const designs = await db
-      .select()
-      .from(design)
-      .orderBy(desc(design.createdAt))
+    const db = await getDb()
+    const docs = await db
+      .collection<DesignDocument>(designCollection)
+      .find({})
+      .sort({ createdAt: -1 })
+      .toArray()
+
+    const designs: Design[] = docs.map(toDesign)
 
     return {
       success: true as const,
@@ -105,7 +187,6 @@ export async function getDesigns() {
     }
   } catch (error) {
     console.error('GET DESIGNS ERROR:', error)
-
     return {
       success: false as const,
       designs: [],
@@ -113,43 +194,48 @@ export async function getDesigns() {
   }
 }
 
+export async function getDesign(slug: string): Promise<Design | null> {
+  try {
+    const db = await getDb()
+    const doc = await db
+      .collection<DesignDocument>(designCollection)
+      .findOne({ slug })
+
+    if (!doc) return null
+    return toDesign(doc)
+  } catch (error) {
+    console.error('GET DESIGN ERROR:', error)
+    return null
+  }
+}
+
 export async function deleteDesign(id: string) {
   try {
-    const session = await auth.api.getSession({
-      headers: await headers(),
-    })
+    await verifyAdmin()
 
-    if (!session?.user) {
+    const db = await getDb()
+    const result = await db
+      .collection<DesignDocument>(designCollection)
+      .deleteOne({ _id: id })
+
+    if (result.deletedCount === 0) {
       return {
         success: false as const,
-        error: 'Unauthorized.',
-      }
-    }
-
-    // Only delete if this design belongs to the logged-in user
-    const deleted = await db
-      .delete(design)
-      .where(and(eq(design.id, id), eq(design.userId, session.user.id)))
-      .returning({ id: design.id })
-
-    if (deleted.length === 0) {
-      return {
-        success: false as const,
-        error: 'Design not found or you do not have permission to delete it.',
+        error: 'Design not found.',
       }
     }
 
     revalidatePath('/')
+    revalidatePath('/projects')
 
     return {
       success: true as const,
     }
   } catch (error) {
     console.error('DELETE DESIGN ERROR:', error)
-
     return {
       success: false as const,
-      error: 'Failed to delete design.',
+      error: error instanceof Error ? error.message : 'Failed to delete design.',
     }
   }
 }

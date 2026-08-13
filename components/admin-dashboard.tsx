@@ -1,7 +1,7 @@
 'use client'
 
-import { createDesign } from '@/app/actions/designs'
-import { FormEvent, useState } from 'react'
+import { createDesign, updateDesign, deleteDesign } from '@/app/actions/designs'
+import { FormEvent, useState, useRef } from 'react'
 import Link from 'next/link'
 import { authClient } from '@/lib/auth-client'
 
@@ -9,6 +9,7 @@ type Design = {
   id: string
   userId: string
   title: string
+  slug: string
   category: string
   year: string
   description: string
@@ -18,73 +19,101 @@ type Design = {
 
 export function AdminDashboard({
   userName,
+  initialDesigns = [],
 }: {
   userName: string
+  initialDesigns?: Design[]
 }) {
-  const [saved, setSaved] = useState<Design[]>([])
+  const [designs, setDesigns] = useState<Design[]>(initialDesigns)
   const [status, setStatus] = useState('')
+  const [statusType, setStatusType] = useState<'success' | 'error'>('success')
   const [loading, setLoading] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  
+  const formRef = useRef<HTMLFormElement>(null)
 
-  async function onSubmit(
-    event: FormEvent<HTMLFormElement>
-  ) {
+  const [formData, setFormData] = useState({
+    title: '', category: '', year: '', description: '', imageUrl: ''
+  })
+
+  function setMessage(message: string, type: 'success' | 'error' = 'success') {
+    setStatus(message)
+    setStatusType(type)
+  }
+
+  function handleEdit(design: Design) {
+    setEditingId(design.id)
+    setFormData({
+      title: design.title,
+      category: design.category,
+      year: design.year,
+      description: design.description,
+      imageUrl: design.imageUrl,
+    })
+    formRef.current?.scrollIntoView({ behavior: 'smooth' })
+    setMessage('')
+  }
+
+  function cancelEdit() {
+    setEditingId(null)
+    setFormData({ title: '', category: '', year: '', description: '', imageUrl: '' })
+    setMessage('')
+  }
+
+  async function handleDelete(id: string) {
+    if (!confirm('Are you sure you want to delete this project?')) return
+    setMessage('Deleting...')
+    try {
+      const result = await deleteDesign(id)
+      if (result.success) {
+        setDesigns(prev => prev.filter(d => d.id !== id))
+        setMessage('Design deleted.')
+        if (editingId === id) cancelEdit()
+      } else {
+        setMessage(result.error || 'Failed to delete.', 'error')
+      }
+    } catch (e) {
+      setMessage('Error deleting.', 'error')
+    }
+  }
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-
-    // IMPORTANT:
-    // Save the form reference before await.
-    const formElement = event.currentTarget
-
     setLoading(true)
-    setStatus('Publishing...')
-
-    const form = new FormData(formElement)
+    setMessage(editingId ? 'Updating...' : 'Publishing...')
 
     const item = {
-      title: String(form.get('title') || '').trim(),
-      category: String(form.get('category') || '').trim(),
-      year: String(form.get('year') || '').trim(),
-      description: String(form.get('description') || '').trim(),
-      imageUrl: String(form.get('imageUrl') || '').trim(),
+      title: formData.title.trim(),
+      category: formData.category.trim(),
+      year: formData.year.trim(),
+      description: formData.description.trim(),
+      imageUrl: formData.imageUrl.trim(),
     }
 
     try {
-      const result = await createDesign(item)
-
-      console.log('CREATE DESIGN RESULT:', result)
-
-      // Database/action failed
-      if (!result.success) {
-        setStatus(
-          result.error || 'Failed to publish design.'
-        )
-        return
+      if (editingId) {
+        const result = await updateDesign(editingId, item)
+        if (!result.success) {
+          setMessage(result.error || 'Failed to update.', 'error')
+          return
+        }
+        setDesigns(prev => prev.map(d => d.id === editingId ? { ...d, ...item } : d))
+        setMessage('Design updated successfully.')
+        cancelEdit()
+      } else {
+        const result = await createDesign(item)
+        if (!result.success) {
+          setMessage(result.error || 'Failed to publish.', 'error')
+          return
+        }
+        if (result.design) {
+          setDesigns(prev => [result.design as Design, ...prev])
+        }
+        setMessage('Design published successfully.')
+        setFormData({ title: '', category: '', year: '', description: '', imageUrl: '' })
       }
-
-      // Database/action succeeded
-      if (result.design) {
-        setSaved((previous) => [
-          result.design as Design,
-          ...previous,
-        ])
-      }
-
-      setStatus('Design published successfully.')
-
-      // Reset the form safely
-      formElement.reset()
-
     } catch (error) {
-      console.error(
-        'PUBLISH DESIGN ERROR:',
-        error
-      )
-
-      setStatus(
-        error instanceof Error
-          ? error.message
-          : 'Something went wrong while publishing.'
-      )
-
+      setMessage(error instanceof Error ? error.message : 'Something went wrong.', 'error')
     } finally {
       setLoading(false)
     }
@@ -97,236 +126,138 @@ export function AdminDashboard({
 
   return (
     <main className="admin-page">
-
-      {/* HEADER */}
       <header className="admin-header">
-
-        <Link
-          href="/"
-          className="wordmark"
-        >
+        <Link href="/" className="wordmark">
           Dipeesh007<span>.</span>
         </Link>
-
         <div className="admin-actions">
-
-          <span>
-            Hi, {userName}
-          </span>
-
-          <button
-            type="button"
-            className="text-button"
-            onClick={signOut}
-          >
+          <span>Hi, {userName}</span>
+          <button type="button" className="text-button" onClick={signOut}>
             Sign out
           </button>
-
         </div>
-
       </header>
 
-
-      {/* CONTENT */}
       <div className="admin-shell">
-
-        {/* INTRO */}
         <div className="admin-intro reveal-up">
-
-          <Link
-            href="/"
-            className="back-link"
-          >
+          <Link href="/" className="back-link">
             ← Back to portfolio
           </Link>
-
-          <p className="eyebrow">
-            Studio control room
-          </p>
-
-          <h1>
-            Add a new piece.
-          </h1>
-
+          <p className="eyebrow">Studio control room</p>
+          <h1>{editingId ? 'Edit Project.' : 'Add a new piece.'}</h1>
           <p className="lede">
-            Publish a new project directly to your
-            PostgreSQL database and make it
+            Manage your projects directly from MongoDB and make them
             available on the public portfolio.
           </p>
-
         </div>
 
-
-        {/* FORM */}
-        <form
-          className="design-form reveal-up"
-          onSubmit={onSubmit}
-        >
-
-          {/* TITLE */}
+        <form className="design-form reveal-up" onSubmit={onSubmit} ref={formRef}>
           <label>
             Project title
-
             <input
               name="title"
               type="text"
               placeholder="The project name"
               required
+              value={formData.title}
+              onChange={e => setFormData({ ...formData, title: e.target.value })}
             />
           </label>
 
-
-          {/* CATEGORY + YEAR */}
           <div className="form-grid">
-
             <label>
               Category
-
               <input
                 name="category"
                 type="text"
                 placeholder="Identity / Digital"
                 required
+                value={formData.category}
+                onChange={e => setFormData({ ...formData, category: e.target.value })}
               />
             </label>
-
-
             <label>
               Year
-
               <input
                 name="year"
                 type="text"
                 placeholder="2026"
                 required
+                value={formData.year}
+                onChange={e => setFormData({ ...formData, year: e.target.value })}
               />
             </label>
-
           </div>
 
-
-          {/* IMAGE URL */}
           <label>
             Image URL
-
             <input
               name="imageUrl"
-              type="url"
+              type="text"
               placeholder="https://example.com/image.jpg"
               required
+              value={formData.imageUrl}
+              onChange={e => setFormData({ ...formData, imageUrl: e.target.value })}
             />
           </label>
 
-
-          {/* DESCRIPTION */}
           <label>
             Short description
-
             <textarea
               name="description"
               rows={4}
               placeholder="What makes this project matter?"
               required
+              value={formData.description}
+              onChange={e => setFormData({ ...formData, description: e.target.value })}
             />
           </label>
 
-
-          {/* STATUS */}
           {status && (
-            <p
-              className="form-success"
-              role="status"
-            >
+            <p className={statusType === 'error' ? 'form-error' : 'form-success'} role="status">
               {status}
             </p>
           )}
 
-
-          {/* SUBMIT */}
-          <button
-            type="submit"
-            className="button button-dark"
-            disabled={loading}
-          >
-            {loading
-              ? 'Publishing...'
-              : 'Publish design'}
-          </button>
-
+          <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
+            <button type="submit" className="button button-dark" disabled={loading}>
+              {loading ? (editingId ? 'Updating...' : 'Publishing...') : (editingId ? 'Update design' : 'Publish design')}
+            </button>
+            {editingId && (
+              <button type="button" className="button" onClick={cancelEdit} disabled={loading} style={{ background: '#f5f5f5', color: '#111' }}>
+                Cancel Edit
+              </button>
+            )}
+          </div>
         </form>
 
-
-        {/* CURRENT SESSION PREVIEW */}
-        {saved.length > 0 && (
-          <section className="admin-preview">
-
-            <p className="eyebrow">
-              Published this session
-            </p>
-
-            <div className="admin-design-list">
-
-              {saved.map((item) => (
-                <article
-                  key={item.id}
-                  className="admin-design-item"
-                >
-
-                  <img
-                    src={item.imageUrl}
-                    alt={item.title}
-                    onError={(event) => {
-                      event.currentTarget.style.display =
-                        'none'
-                    }}
-                  />
-
-                  <div>
-
-                    <h3>
-                      {item.title}
-                    </h3>
-
-                    <p>
-                      {item.category}
-                      {' · '}
-                      {item.year}
-                    </p>
-
-                    <p>
-                      {item.description}
-                    </p>
-
-                  </div>
-
-                </article>
-              ))}
-
-            </div>
-
-          </section>
-        )}
-
-
-        {/* NOTE */}
-        <section className="admin-note">
-
-          <p className="eyebrow">
-            Archive note
-          </p>
-
-          <p>
-            Published projects are stored in your
-            PostgreSQL database through Drizzle
-            and Neon. The public portfolio must
-            read the projects directly from the
-            database.
-          </p>
-
+        <section className="admin-preview" style={{ marginTop: '4rem' }}>
+          <p className="eyebrow">All Projects ({designs.length})</p>
+          <div className="admin-design-list">
+            {designs.length === 0 && <p>No projects found.</p>}
+            {designs.map((item) => (
+              <article key={item.id} className="admin-design-item" style={{ position: 'relative' }}>
+                <img
+                  src={item.imageUrl}
+                  alt={item.title}
+                  onError={(event) => {
+                    event.currentTarget.style.display = 'none'
+                  }}
+                />
+                <div>
+                  <h3>{item.title}</h3>
+                  <p>{item.category} {' · '} {item.year}</p>
+                  <p>{item.description}</p>
+                </div>
+                <div style={{ position: 'absolute', top: '1rem', right: '1rem', display: 'flex', gap: '0.5rem' }}>
+                  <button onClick={() => handleEdit(item)} style={{ background: '#fff', border: '1px solid #ddd', padding: '0.25rem 0.5rem', cursor: 'pointer', fontSize: '0.8rem' }}>Edit</button>
+                  <button onClick={() => handleDelete(item.id)} style={{ background: '#fff', border: '1px solid #ddd', color: 'red', padding: '0.25rem 0.5rem', cursor: 'pointer', fontSize: '0.8rem' }}>Delete</button>
+                </div>
+              </article>
+            ))}
+          </div>
         </section>
-
       </div>
-
     </main>
   )
 }

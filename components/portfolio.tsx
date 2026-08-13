@@ -32,6 +32,7 @@ export type DatabaseDesign = {
   id: string
   userId: string
   title: string
+  slug: string
   category: string
   year: string
   description: string
@@ -224,16 +225,6 @@ export function Hero() {
           <br />
           experiences<span>.</span>
         </h1>
-      </div>
-
-      <div className="hero-image">
-        <Image
-          src="/hero-portrait.png"
-          alt="Portrait of Dipeesh007, visual designer"
-          fill
-          priority
-          sizes="(max-width: 768px) 80vw, 42vw"
-        />
       </div>
 
       <div className="hero-side">
@@ -454,7 +445,7 @@ export function WorkPreview({
 
             <Link
               key={project.id}
-              href={`/projects/${project.id}`}
+              href={`/projects/${project.slug}`}
               className={`project-card project-${index + 1}`}
             >
 

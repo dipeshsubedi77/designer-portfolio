@@ -1,11 +1,11 @@
+'use server'
+
 import { headers } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { randomUUID } from 'crypto'
-import { desc, eq } from 'drizzle-orm'
 
 import { auth } from '@/lib/auth'
-import { db } from '@/lib/db'
-import { design } from '@/lib/db/schema'
+import { db, designCollection, type Design, type DesignDocument } from '@/lib/db'
 
 type DesignInput = {
   title: string
@@ -21,6 +21,21 @@ function createSlug(title: string) {
     .trim()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')}-${randomUUID().slice(0, 8)}`
+}
+
+function toDesign(doc: DesignDocument): Design {
+  return {
+    id: doc._id,
+    userId: doc.userId,
+    title: doc.title,
+    slug: doc.slug,
+    category: doc.category,
+    year: doc.year,
+    description: doc.description,
+    imageUrl: doc.imageUrl,
+    createdAt: doc.createdAt,
+    updatedAt: doc.updatedAt,
+  }
 }
 
 export async function createDesign(data: DesignInput) {
@@ -49,25 +64,29 @@ export async function createDesign(data: DesignInput) {
       }
     }
 
-    const [newDesign] = await db
-      .insert(design)
-      .values({
-        id: randomUUID(),
-        userId: session.user.id,
-        title: data.title.trim(),
-        slug: createSlug(data.title),
-        category: data.category.trim(),
-        year: data.year.trim(),
-        description: data.description.trim(),
-        imageUrl: data.imageUrl.trim(),
-      })
-      .returning()
+    const slug = createSlug(data.title)
+    const id = randomUUID()
+    const createdAt = new Date()
+
+    const doc: DesignDocument = {
+      _id: id,
+      userId: session.user.id,
+      title: data.title.trim(),
+      slug,
+      category: data.category.trim(),
+      year: data.year.trim(),
+      description: data.description.trim(),
+      imageUrl: data.imageUrl.trim(),
+      createdAt,
+    }
+
+    await db.collection<DesignDocument>(designCollection).insertOne(doc)
 
     revalidatePath('/')
 
     return {
       success: true as const,
-      design: newDesign,
+      design: toDesign(doc),
     }
   } catch (error) {
     console.error('CREATE DESIGN ERROR:', error)
@@ -79,5 +98,43 @@ export async function createDesign(data: DesignInput) {
           ? error.message
           : 'Failed to publish design.',
     }
+  }
+}
+
+export async function getDesigns() {
+  try {
+    const docs = await db
+      .collection<DesignDocument>(designCollection)
+      .find({})
+      .sort({ createdAt: -1 })
+      .toArray()
+
+    const designs: Design[] = docs.map(toDesign)
+
+    return {
+      success: true as const,
+      designs,
+    }
+  } catch (error) {
+    console.error('GET DESIGNS ERROR:', error)
+
+    return {
+      success: false as const,
+      designs: [],
+    }
+  }
+}
+
+export async function getDesign(slug: string): Promise<Design | null> {
+  try {
+    const doc = await db
+      .collection<DesignDocument>(designCollection)
+      .findOne({ slug })
+
+    if (!doc) return null
+    return toDesign(doc)
+  } catch (error) {
+    console.error('GET DESIGN ERROR:', error)
+    return null
   }
 }
