@@ -37,7 +37,11 @@ export function Hero() { return <section className="hero page-grid">
   <div className="hero-kicker">Independent visual designer<br />for brands with a point of view.</div>
   <div className="hero-title"><h1>I DESIGN<br /><em>visual</em><br />experiences<span>.</span></h1></div>
   <div className="hero-image"><Image src="/hero-portrait.png" alt="Portrait of Dipeesh007, visual designer" fill priority sizes="(max-width: 768px) 80vw, 42vw" /></div>
-  <div className="hero-side"><span>That people<br /><em>remember.</em></span><div className="hero-rule" /><span className="hero-services">Brand / Digital / Motion</span></div>
+  <div className="hero-side"><span>That people<br /><em>remember.</em></span><div className="hero-rule" /><span className="hero-services">Brand / Digital / Motion</span><div className="hero-socials" aria-label="Social links">
+    <Link href="https://www.behance.net/dipeesh007" target="_blank" rel="noreferrer" className="hero-social" aria-label="Behance — @dipeesh007"><FaBehance size={15} aria-hidden="true" /><span>Behance · @dipeesh007</span></Link>
+    <Link href="https://www.facebook.com/dipeesh007" target="_blank" rel="noreferrer" className="hero-social" aria-label="Facebook — @dipeesh007"><FaFacebookF size={15} aria-hidden="true" /><span>Facebook · @dipeesh007</span></Link>
+    <Link href="https://www.instagram.com/dipeesh007" target="_blank" rel="noreferrer" className="hero-social" aria-label="Instagram — @dipeesh007"><FaInstagram size={15} aria-hidden="true" /><span>Instagram · @dipeesh007</span></Link>
+  </div></div>
   <Link href="/projects" className="hero-cta">View my work <ArrowDownRight size={18} /></Link>
   <div className="scroll-note">Scroll to explore <ArrowDownRight size={14} /></div>
 </section> }
@@ -63,4 +67,4 @@ export function SocialRail() {
   return <aside className="social-rail" aria-label="Social links">{socials.map(({ label, href, icon: Icon }) => <Link key={label} href={href} target="_blank" rel="noreferrer" aria-label={label} className="social-link"><Icon size={15} aria-hidden="true" /><span>{label}</span></Link>)}</aside>
 }
 
-export function PortfolioShell({ children }: { children: React.ReactNode }) { return <><SiteNav /><BackButton /><SocialRail />{children}<Footer /></> }
+export function PortfolioShell({ children }: { children: React.ReactNode }) { return <><SiteNav /><BackButton />{children}<Footer /></> }
