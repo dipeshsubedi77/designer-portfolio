@@ -40,6 +40,10 @@ export const design = pgTable('design', {
 
   title: text('title').notNull(),
 
+  slug: text('slug')
+    .notNull()
+    .unique(),
+
   category: text('category').notNull(),
 
   year: text('year').notNull(),
