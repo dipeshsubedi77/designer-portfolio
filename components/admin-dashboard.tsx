@@ -1,5 +1,5 @@
 'use client'
-import {createDesigns} from '@/app/'
+import {createDesign} from '@/app/actions/designs'
 import { FormEvent, useState } from 'react'
 import Link from 'next/link'
 import { authClient } from '@/lib/auth-client'
