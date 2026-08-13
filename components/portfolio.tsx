@@ -55,7 +55,7 @@ export function SiteNav() {
         className="wordmark"
         onClick={() => setOpen(false)}
       >
-        DIPEESH<span>007.</span>
+        Dipesh<span>007.</span>
       </Link>
 
       <button
