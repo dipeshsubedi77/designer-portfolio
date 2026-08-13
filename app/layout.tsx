@@ -43,7 +43,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className={`${geist.variable} ${dmSerif.variable}`}>
+    <html lang="en" data-scroll-behavior="smooth" className={`${geist.variable} ${dmSerif.variable}`}>
       <body className="antialiased">
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}
