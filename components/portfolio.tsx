@@ -4,6 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowDownRight, ArrowUpRight, Menu, X } from 'lucide-react'
 import { useState } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
 import { projects, services, process, profile, type Project } from '@/lib/data'
 
 export function SiteNav() {
@@ -15,6 +16,13 @@ export function SiteNav() {
       <Link href="/projects" onClick={() => setOpen(false)}>Work</Link><Link href="/about" onClick={() => setOpen(false)}>About</Link><Link href="/services" onClick={() => setOpen(false)}>Services</Link><Link href="/contact" onClick={() => setOpen(false)}>Contact <ArrowUpRight size={12} /></Link>
     </nav>
   </header>
+}
+
+export function BackButton() {
+  const router = useRouter()
+  const pathname = usePathname()
+  if (pathname === '/') return null
+  return <button type="button" className="back-button" onClick={() => router.back()} aria-label="Go back to the previous page">← <span>Back</span></button>
 }
 
 export function SectionLabel({ children, number }: { children: React.ReactNode; number?: string }) { return <div className="section-label"><span>{number ?? '—'}</span><span>{children}</span></div> }
@@ -45,4 +53,4 @@ export function ContactCta() { return <section className="contact-cta page-grid"
 
 export function Footer() { return <footer className="footer page-grid"><div><Link href="/" className="wordmark">DIPEESH<span>007.</span></Link><p>{profile.location}</p></div><div className="footer-links"><Link href="mailto:hello@dipeesh007.studio">Email ↗</Link><Link href="https://www.instagram.com" target="_blank">Instagram ↗</Link><Link href="https://www.linkedin.com" target="_blank">LinkedIn ↗</Link></div><small>© {new Date().getFullYear()} Dipeesh007. All rights reserved.</small></footer> }
 
-export function PortfolioShell({ children }: { children: React.ReactNode }) { return <><SiteNav />{children}<Footer /></> }
+export function PortfolioShell({ children }: { children: React.ReactNode }) { return <><SiteNav /><BackButton />{children}<Footer /></> }
