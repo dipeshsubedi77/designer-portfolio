@@ -15,19 +15,25 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
     setError('')
     setLoading(true)
     const form = new FormData(event.currentTarget)
-    const email = String(form.get('email') || '')
+    const email = String(form.get('email') || '').trim()
     const password = String(form.get('password') || '')
-    const name = String(form.get('name') || '')
-    const result = mode === 'sign-up'
-      ? await authClient.signUp.email({ email, password, name })
-      : await authClient.signIn.email({ email, password })
-    setLoading(false)
-    if (result.error) {
-      setError(result.error.message || 'Something went wrong. Please try again.')
-      return
+    const name = String(form.get('name') || '').trim()
+    try {
+      const result = mode === 'sign-up'
+        ? await authClient.signUp.email({ email, password, name })
+        : await authClient.signIn.email({ email, password })
+      if (result.error) {
+        setError(result.error.message || (mode === 'sign-up' ? 'Could not create this account.' : 'Invalid email or password.'))
+        return
+      }
+      router.push('/admin')
+      router.refresh()
+    } catch (error) {
+      console.error('[v0] Authentication request failed:', error)
+      setError('The authentication service is unavailable. Please try again in a moment.')
+    } finally {
+      setLoading(false)
     }
-    router.push('/admin')
-    router.refresh()
   }
 
   return (
